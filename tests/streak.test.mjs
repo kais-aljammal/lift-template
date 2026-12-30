@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../public/model.mjs';
+const day=d=>Date.parse(d+'T12:00:00Z');
+const blank=()=>{const s=M.blank();s.pref.consistencyTimezone='UTC';return s};
+function save(s,d,weight=20,reps=10){const now=day(d),r=s.routines[0];M.start(s,r.id,now);M.editDraft(s,'kg',weight);M.editDraft(s,'reps',reps);M.logSet(s,r.steps[0].id+':0',now);const before=structuredClone(s),id=s.active.id;M.finish(s,now+60000);return M.celebrationFor(before,s,id,now+60000)}
+test('training and recovery both earn credit, but recovery not a workout',()=>{const s=blank();save(s,'2026-04-01');M.markRest(s,'2026-04-02',day('2026-04-02'));const i=M.consistency(s,day('2026-04-02'));assert.equal(i.current,2);assert.equal(i.weekWorkouts,1);assert.equal(i.restDays,1);assert.equal(M.dayStatus(s,'2026-04-02',day('2026-04-02')),'rest')});
+test('future days do not count and missed days break streaks',()=>{const s=blank();save(s,'2026-04-01');M.markRest(s,'2026-04-03',day('2026-04-03'));assert.equal(M.consistency(s,day('2026-04-03')).current,1);assert.equal(M.dayStatus(s,'2026-04-04',day('2026-04-03')),'future')});
+test('body metrics never change attendance; same-day workouts count separately but streak once',()=>{const s=blank();save(s,'2026-04-01');save(s,'2026-04-01');M.addBody(s,72,day('2026-04-01'));assert.equal(M.consistency(s,day('2026-04-01')).current,1);assert.equal(M.consistency(s,day('2026-04-01')).weekWorkouts,2)});
+test('first completion and actual stronger comparable record; no fabricated PR',()=>{const s=blank();s.pref.weeklyGoal=7;assert.equal(save(s,'2026-04-01').type,'first');assert.equal(save(s,'2026-04-01',25,8).type,'partial');const p=save(s,'2026-04-01',25,9);assert.equal(p.type,'record');assert.equal(p.record.kg,25)});
+test('timezone and DST training day immutable across midnight',()=>{const s=blank();s.pref.consistencyTimezone='America/New_York';const t=Date.parse('2026-04-02T03:59:00Z'),end=t+120000;M.start(s,s.routines[0].id,t);assert.equal(s.active.day,'2026-04-01');M.editDraft(s,'kg',20);M.logSet(s,s.active.steps[0].id+':0',t);M.finish(s,end);assert.equal(M.trainingDay(s,end),'2026-04-02');assert.equal(s.history[0].day,'2026-04-01')});
+test('invalid backup dates and duplicate body entries rejected',()=>{const s=blank();M.addBody(s,73,day('2026-04-01'));const d=structuredClone(s);d.body.push({...d.body[0],id:crypto.randomUUID()});assert(M.validate(d));assert(!M.validateImport(d));d.body.pop();d.body[0].day='2026-02-30';assert(!M.validateImport(d))});

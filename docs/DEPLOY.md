@@ -1,0 +1,30 @@
+# Deploy your own app
+
+## Before any cloud setup
+Create your own private GitHub repository using this template. Check current provider costs and usage allowances, and obtain explicit approval before spending. All modes start with blank data; do not deploy or import a real backup until after owner authentication is verified.
+
+### Static (recommended first)
+Run npm ci && npm run build, publish **dist/** at the HTTPS origin root (not a subpath). The frontend has no backend dependencies for daily use. Vercel, Cloudflare static assets or another static host can serve dist. Local-only has no automated background reminders; local timer notifications may work while the app is running. Make sure the service worker file is not permanently cached.
+
+### Common private sync and background alerts
+Run npm run configure -- --provider <provider> --cloud [--push] then npm run build. This changes a local config only; it creates no resources. The secure backend fails closed if keys are absent. Run npm run setup-secrets once in the **private** clone to generate separate secrets into ignored .env.local (mode 0600). Store them privately in your provider; do not paste them into chat/logs, commit or publish. Use a new, separate persistent datastore. Pair the device with LIFT_PAIR_CODE (keep it in your password manager). LIFT_SESSION_SECRET is a different random server-only secret, used to sign device cookies. Never set them equal. Rotate them only with the owner; rotation invalidates sessions, not stored workouts.
+
+For Web Push, set LIFT_VAPID_PUBLIC, LIFT_VAPID_PRIVATE, LIFT_VAPID_SUBJECT (your own HTTPS origin or mailto), and high-entropy LIFT_CRON_SECRET. Vercel uses the same cron secret under CRON_SECRET. Only authorized server scheduling calls the dispatcher. Use your own HTTPS origin, test scheduling and device delivery, and keep an eye on quotas. The user must install the Home Screen PWA on iOS and grant permission.
+ 
+### Vercel
+1. Connect the new private repository to a fresh Vercel project (don't reuse a different app). Select Node 24 or newer if offered. Build command npm run build, output dist. For cloud mode enable the template's Vercel function routes via the root api directory.
+2. Create and attach a **private** Vercel Blob store to that project; the generated project-scoped BLOB_READ_WRITE_TOKEN stays in provider secret storage. Add common server secret values only for production. Set private deployment protection if appropriate; confirm owner access and no public backup exposure. Local-only works without Blob.
+3. Configure before committing; the build generates vercel.json, including hourly Vercel Schedules when background push is explicitly enabled. Verify your deployment's schedule is registered and runs; Hobby legacy Cron cannot run hourly, Schedules has a different quota/timing window. If your plan does not support the schedule or runtime logs, do not upgrade without approval. [Vercel Git deployment](https://vercel.com/docs/git), [private Blob](https://vercel.com/docs/vercel-blob), [Schedules migration/limits](https://vercel.com/docs/schedules/migrate-from-cron-jobs).
+
+### Cloudflare Workers
+The adapter uses Cloudflare Workers with static assets, D1, Node compatibility and (if enabled) Cron Triggers.
+1. Build. Copy providers/cloudflare/wrangler.example.jsonc to the private clone root as wrangler.jsonc. Create a **new** D1 database with your own account; replace only the database name and ID, project name and any required compatibility settings. The example has placeholders, not a usable database. Remove triggers for local-only/sync-only installs; remove D1 binding when no cloud data needed.
+2. Execute providers/cloudflare/schema.sql against your new database only. Set server secrets using Wrangler's supported secret commands/dashboard, not plaintext vars. Use the normal deployment command from the root after build and link to HTTPS. For cloud mode verify D1 CAS, cookie pairing and the scheduler. The push adapter uses web-push encryption and standard outbound fetch with Node compatibility; actual Worker runtime/push delivery must be verified on your deployment. Do not treat a successful Node-hosted test as proof of Cloudflare runtime support.
+3. Use a private access protection if appropriate and verify web push/scheduler access. [Workers static assets](https://developers.cloudflare.com/workers/static-assets/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+
+### Railway
+1. Connect the new private GitHub repo as a new Railway service. Build npm ci && npm run build; start npm start. Static mode needs no persistent volume and no secret values. For cloud sync, mount a new persistent volume (e.g. /data) and set LIFT_DATA_DIR to its path, plus LIFT_PUBLIC_ORIGIN to your exact HTTPS origin, and common secrets in Railway's private variables. Do not use the ephemeral filesystem for cloud history.
+2. For background reminders configure a separate scheduled short-lived service with start command node providers/railway/cron.mjs; it only needs LIFT_PUBLIC_ORIGIN and LIFT_CRON_SECRET. Configure hourly schedules, use the exact same secret as the web service, ensure it exits after each execution. The scheduler must reach the owner's protected endpoint via normal provider routing; don't weaken auth or deploy a secret in public. If the plan requires spending, stop and obtain approval. [Railway services](https://docs.railway.com/services), [cron jobs](https://docs.railway.com/cron-jobs), [persistent volumes](https://docs.railway.com/volumes/reference).
+
+## Deployment acceptance
+Test unauthorized API GET/PUT (no data), correct pair and wrong code, conflict-without-loss, exact replay, offline reload, backup export/restore, private storage, opt-out, and actual future scheduler run. Check owner phone notification on the real device. Automated tests use synthetic requests/SQLite and stub push encryption; they do not provision external resources or confirm hosted execution. Leave old app alone when creating a new one. For upgrades keep backups and rollback to the previous tested release.

@@ -1,0 +1,9 @@
+# Notification setup
+
+- Default: local device alerts, off until permission is explicitly granted. No service, no unsolicited pushes, no exact background timing.
+- Cloud mode: owner-private Web Push keys and single preferred device, private subscription storage, paired device, provider scheduler. Enable permission from within the installed app. An iOS system permission alone is not enough: connect Private sync and enable background alerts.
+- Schedule checks hourly; the configured **frequency** determines whether notifications are eligible daily, every N hours, or never. Settings categories allow training, check-in, progress, timers and achievements. Default daily mode uses the selected home timezone.
+- Training/rest marked today suppresses ordinary nagging. Quiet hours, 24h pause, active timer, recently active workout, stale/dirty revisions, and weekly goals prevent misleading reminders. Daily/weekly recap may replace an ordinary reminder.
+- Template notification text is centralized in config. No personal health quantities or identifiers in lock-screen messages. All subscription keys, endpoint, VAPID secrets and snapshot remain private.
+- Timers use deadlines and restore after refresh. Foreground alert timing is tested; browser suspension/OS Focus/network can delay or drop background alerts. Do not describe this as a native exact alarm. System-wide volume, focus settings and OS permission remain controlled by the user.
+- If a test works but automatic push does not: confirm **Background alerts enabled** in the app, verify sync, check schedule registration/run history and provider logs, check notification category toggles and quiet hours, confirm actual phone receipt. No manual retries that duplicate a scheduled send. A provider's accepted request is not necessarily delivered to a phone.

@@ -1,0 +1,23 @@
+{
+  "name": "lift-template",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node providers/railway/server.mjs",
+    "dev": "npm run build && node providers/railway/server.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "configure": "node scripts/configure.mjs",
+    "setup-secrets": "node scripts/setup-secrets.mjs",
+    "check:release": "node scripts/audit.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "web-push": "4.0.0"
+  },
+  "description": "A customizable, local-first personal fitness PWA",
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.vercel/
+.wrangler/
+wrangler.jsonc
+*.sqlite*
+*.db
+data/
+private/
+*.zip
+__pycache__/
+test-results/
+playwright-report/
+# Personal assets must stay out of this public template. Add approved assets explicitly to your own private clone.
+public/assets/custom/

@@ -1,0 +1,21 @@
+const CACHE="lift-template-shell-__CACHE_ID__";
+const SHELL=__SHELL__;
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting())));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith("lift-template-shell-"))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",event=>{const url=new URL(event.request.url);if(event.request.method!=="GET"||url.origin!==location.origin||url.pathname.startsWith("/api/"))return;
+if(event.request.mode==="navigate"){event.respondWith(fetch(event.request,{cache:"no-cache"}).catch(()=>caches.match("/")));return}
+if(SHELL.includes(url.pathname))event.respondWith(caches.match(url.pathname).then(c=>c||fetch(event.request)));});
+
+// Only bounded, fixed-origin payloads are accepted from the private push service.
+self.addEventListener("push",event=>{event.waitUntil((async()=>{
+ let m;try{m=event.data?.json()}catch{return}
+ if(!m||m.title!==__APP_TITLE__||typeof m.body!=="string"||m.body.length>120||typeof m.tag!=="string"||m.tag.length>120||!["today","progress","workout"].includes(m.target))return;
+ await self.registration.showNotification(__APP_TITLE__,{body:m.body,tag:"lift-template-"+m.tag,icon:__ICON__,badge:__ICON__,data:{target:m.target},renotify:false});
+})())});
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil((async()=>{
+ const target=["today","progress","workout"].includes(e.notification.data?.target)?e.notification.data.target:"today";
+ const windows=await clients.matchAll({type:"window",includeUncontrolled:true});
+ const client=windows.find(c=>new URL(c.url).origin===location.origin);
+ if(client){await client.focus();client.postMessage({type:"lift-template-notification-open",target});return}
+ await clients.openWindow("/?open="+target);
+})())});
